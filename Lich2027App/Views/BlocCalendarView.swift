@@ -98,7 +98,7 @@ struct BlocCalendarView: View {
                                     .foregroundStyle(accentColor)
                                     .monospacedDigit()
                                 Text(info.canChiDay)
-                                    .font(.caption2.semibold())
+                                    .font(.caption2.weight(.semibold))
                                     .foregroundStyle(.secondary)
                             }
                             .frame(width: 68)
