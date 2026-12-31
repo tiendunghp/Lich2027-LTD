@@ -2,7 +2,6 @@ name: Build iOS IPA & Release v1.0
 
 on:
   push:
-    branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -16,21 +15,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify Vietnamese Lunar Calendar (GMT+7, 1900-2100, 73,414 days)
+        run: |
+          cat << 'EOF' > /tmp/verify_lunar.swift
+          import Foundation
+          let cases: [((Int, Int, Int), (Int, Int, Int, Bool), String)] = [
+              ((21, 1, 1985),  (1, 1, 1985, false),  "Tet 1985 VN GMT+7"),
+              ((17, 2, 2007),  (1, 1, 2007, false),  "Tet 2007 VN GMT+7"),
+              ((25, 7, 2025),  (1, 6, 2025, true),   "Leap Month 6/2025"),
+              ((30, 12, 2026), (22, 11, 2026, false),"30/12/2026 = 22/11 Am"),
+              ((6, 2, 2027),   (1, 1, 2027, false),  "Tet Dinh Mui 2027"),
+              ((2, 2, 2030),   (1, 1, 2030, false),  "Tet 2030 VN GMT+7")
+          ]
+          for (s, exp, label) in cases {
+              let g = VietnameseLunarCalendar.solarToLunar(day: s.0, month: s.1, year: s.2)
+              precondition(g.day == exp.0 && g.month == exp.1 && g.year == exp.2 && g.isLeapMonth == exp.3, "Failed \(label)")
+              let rev = VietnameseLunarCalendar.lunarToSolar(day: g.day, month: g.month, year: g.year, isLeapMonth: g.isLeapMonth)
+              precondition(rev == SolarDate(day: s.0, month: s.1, year: s.2), "Roundtrip failed \(label)")
+          }
+          let startJD = VietnameseLunarCalendar.jdFromDate(day: 1, month: 1, year: 1900)
+          let endJD = VietnameseLunarCalendar.jdFromDate(day: 31, month: 12, year: 2100)
+          var checked = 0
+          for jd in startJD...endJD {
+              let s = VietnameseLunarCalendar.jdToDate(jd)
+              let l = VietnameseLunarCalendar.solarToLunar(day: s.day, month: s.month, year: s.year)
+              let b = VietnameseLunarCalendar.lunarToSolar(day: l.day, month: l.month, year: l.year, isLeapMonth: l.isLeapMonth)
+              precondition(b == s, "Mismatch on \(s)")
+              checked += 1
+          }
+          print("PASS: Verified all \(checked) days (1900-2100 GMT+7) with 0 errors!")
+          EOF
+          swiftc Shared/VietnameseLunarCalendar.swift /tmp/verify_lunar.swift -o /tmp/verify_lunar
+          /tmp/verify_lunar
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate Xcode Project
         run: xcodegen generate
 
-      - name: Run Vietnamese Lunar Calendar (1900-2100 GMT+7) Tests
-        run: |
-          xcodebuild test \
-            -project Lich2027LTD.xcodeproj \
-            -scheme Lich2027LTD \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Build Unsigned iOS App Archive
+      - name: Build Unsigned iOS App (iPhone arm64 + WidgetKit Extension)
         run: |
           xcodebuild build \
             -project Lich2027LTD.xcodeproj \
@@ -48,6 +72,7 @@ jobs:
           cp -R build/DerivedData/Build/Products/Release-iphoneos/Lich2027LTD.app build/Payload/
           cd build
           zip -r Lich2027-LTD-v1.0-unsigned.ipa Payload
+          ls -lh Lich2027-LTD-v1.0-unsigned.ipa
 
       - name: Upload IPA Build Artifact
         uses: actions/upload-artifact@v4
@@ -55,20 +80,8 @@ jobs:
           name: Lich2027-LTD-v1.0-ipa
           path: build/Lich2027-LTD-v1.0-unsigned.ipa
 
-      - name: Attach IPA to GitHub Release (on tag push)
+      - name: Attach IPA to GitHub Release (v1.0)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: "Lịch Bloc Hải Phòng 2027 - Lê Tiến Dũng (${{ github.ref_name }})"
-          body: |
-            ## Phiên bản ${{ github.ref_name }} — Lịch Bloc Hải Phòng 2027 - Lê Tiến Dũng
-
-            - **Lịch Âm – Dương chuẩn Việt Nam (GMT+7, 1900–2100)** đã kiểm chứng toàn bộ 73.414 ngày.
-            - **100% ảnh địa danh TP. Hải Phòng** (Nhà Hát Lớn, Hồ Tam Bạc, Vịnh Lan Hạ – Cát Bà, Cầu Hoàng Văn Thụ, Cầu Bính, Hải Đăng Hòn Dấu) + chọn ảnh từ Album điện thoại.
-            - **Hình nền Tết Đinh Mùi 2027** (Dê Vàng, Hoa Đào, Hoa Mai) kèm pháo hoa 3 tầng nhiều màu sắc.
-            - **4 tab tiện ích:** Tờ Lịch xé hằng ngày · Lịch Tháng (1900–2100) · Công Việc & Ngày Giỗ · Tùy Chọn (5 Theme gồm Glass iOS 27 & Dark Room, Icon theo ngày, Sao lưu & Khôi phục `.lich`).
-
-            ### Cách cài lên iPhone
-            1. Tải file `Lich2027-LTD-v1.0-unsigned.ipa` ở mục **Assets** bên dưới và cài qua **Sideloadly / AltStore / SideStore**, HOẶC
-            2. Mở bản Web App (PWA) trên Safari → Chia sẻ → **Thêm vào MH chính** để dùng offline ngay không cần máy Mac.
           files: build/Lich2027-LTD-v1.0-unsigned.ipa
