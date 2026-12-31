@@ -1,0 +1,74 @@
+name: Build iOS IPA & Release v1.0
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Run Vietnamese Lunar Calendar (1900-2100 GMT+7) Tests
+        run: |
+          xcodebuild test \
+            -project Lich2027LTD.xcodeproj \
+            -scheme Lich2027LTD \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Unsigned iOS App Archive
+        run: |
+          xcodebuild build \
+            -project Lich2027LTD.xcodeproj \
+            -scheme Lich2027LTD \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Unsigned IPA for AltStore / SideStore / Sideloadly
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Lich2027LTD.app build/Payload/
+          cd build
+          zip -r Lich2027-LTD-v1.0-unsigned.ipa Payload
+
+      - name: Upload IPA Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lich2027-LTD-v1.0-ipa
+          path: build/Lich2027-LTD-v1.0-unsigned.ipa
+
+      - name: Attach IPA to GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Lịch Bloc Hải Phòng 2027 - Lê Tiến Dũng (${{ github.ref_name }})"
+          body: |
+            ## Phiên bản ${{ github.ref_name }} — Lịch Bloc Hải Phòng 2027 - Lê Tiến Dũng
+
+            - **Lịch Âm – Dương chuẩn Việt Nam (GMT+7, 1900–2100)** đã kiểm chứng toàn bộ 73.414 ngày.
+            - **100% ảnh địa danh TP. Hải Phòng** (Nhà Hát Lớn, Hồ Tam Bạc, Vịnh Lan Hạ – Cát Bà, Cầu Hoàng Văn Thụ, Cầu Bính, Hải Đăng Hòn Dấu) + chọn ảnh từ Album điện thoại.
+            - **Hình nền Tết Đinh Mùi 2027** (Dê Vàng, Hoa Đào, Hoa Mai) kèm pháo hoa 3 tầng nhiều màu sắc.
+            - **4 tab tiện ích:** Tờ Lịch xé hằng ngày · Lịch Tháng (1900–2100) · Công Việc & Ngày Giỗ · Tùy Chọn (5 Theme gồm Glass iOS 27 & Dark Room, Icon theo ngày, Sao lưu & Khôi phục `.lich`).
+
+            ### Cách cài lên iPhone
+            1. Tải file `Lich2027-LTD-v1.0-unsigned.ipa` ở mục **Assets** bên dưới và cài qua **Sideloadly / AltStore / SideStore**, HOẶC
+            2. Mở bản Web App (PWA) trên Safari → Chia sẻ → **Thêm vào MH chính** để dùng offline ngay không cần máy Mac.
+          files: build/Lich2027-LTD-v1.0-unsigned.ipa

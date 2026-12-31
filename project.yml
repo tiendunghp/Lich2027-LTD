@@ -1,0 +1,55 @@
+name: Lich2027LTD
+options:
+  bundleIdPrefix: com.letiendung
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    PRODUCT_NAME: "Lich2027LTD"
+
+targets:
+  Lich2027LTD:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: Lich2027App
+    settings:
+      base:
+        INFOPLIST_FILE: Lich2027App/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.letiendung.lich2027
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+    dependencies:
+      - target: LichWidgetExtension
+        embed: true
+
+  LichWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: LichWidgetExtension
+    settings:
+      base:
+        INFOPLIST_FILE: LichWidgetExtension/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.letiendung.lich2027.widgets
+        SKIP_INSTALL: "YES"
+        CODE_SIGNING_ALLOWED: "NO"
+
+  Lich2027LTDTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: Tests
+    dependencies:
+      - target: Lich2027LTD
+    settings:
+      base:
+        CODE_SIGNING_ALLOWED: "NO"

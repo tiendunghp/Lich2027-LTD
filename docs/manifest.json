@@ -1,0 +1,23 @@
+{
+  "name": "Lịch Bloc Hải Phòng 2027 - Lê Tiến Dũng",
+  "short_name": "Lịch HP 2027",
+  "description": "Lịch Bloc Dương – Âm chuẩn Việt Nam (GMT+7, 1900–2100), nhắc Rằm/Mùng 1, Ngày Giỗ, Công Việc, 100% ảnh TP. Hải Phòng & Tết Đinh Mùi 2027.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#8B1216",
+  "theme_color": "#C62828",
+  "icons": [
+    {
+      "src": "./assets/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
