@@ -17,7 +17,7 @@ jobs:
 
       - name: Verify Vietnamese Lunar Calendar (GMT+7, 1900-2100, 73,414 days)
         run: |
-          cat << 'EOF' > /tmp/verify_lunar.swift
+          cat << 'EOF' > /tmp/main.swift
           import Foundation
           let cases: [((Int, Int, Int), (Int, Int, Int, Bool), String)] = [
               ((21, 1, 1985),  (1, 1, 1985, false),  "Tet 1985 VN GMT+7"),
@@ -45,7 +45,7 @@ jobs:
           }
           print("PASS: Verified all \(checked) days (1900-2100 GMT+7) with 0 errors!")
           EOF
-          swiftc Shared/VietnameseLunarCalendar.swift /tmp/verify_lunar.swift -o /tmp/verify_lunar
+          swiftc Shared/VietnameseLunarCalendar.swift /tmp/main.swift -o /tmp/verify_lunar
           /tmp/verify_lunar
 
       - name: Install XcodeGen
